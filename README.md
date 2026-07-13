@@ -30,36 +30,6 @@ vri_full_data_dictionary.pdf
 
 - This is an additional reference for the BC Government Vegetation Resource Inventory (VRI) dataset (/data/cleaned/vri_c.csv). A dictionary for this dataset is included in the project dictionary (/data/dat_dictionary/data_dictionary.xlsx) because the original VRI dataset has been modified slightly. The original dataset was modified in the following ways: (1) filtered to a subset of variables that are relevant for this project, (2) ID variables were been added linking VRI polygons to specific research sites and (3) some variables were corrected to account for differences between the time a research site was measured and the year VRI data was projected to. This file is the original dictionary for the VRI dataset and provides additional details to what is in the project dictionary. 
 
-#### /data/raw
-
-- Data in the form hand entered from field datasheets. These data will not be included in published dataset.
-
-mature_comp_data.csv
-
-- Individual tree measurements of trees in the mature component of edge spread field sites.
-
-regen_comp_data.csv
-
-- Individual tree measurements of trees in the regenerating component of edge spread field sites.
-
-ref_tree_data.csv 
-
-- Individual tree measurements reference trees at edge spread research sites. Reference trees are large dominant/codominant hemlock in the mature component that were cored to act as a reference for residual tree cores, if crossdating was necessary. Reference trees have associated differential GPS points in /data/cleaned/hdm_trimb_points.csv
-
-regen_comp_extra_heights.csv
-
-- Individual tree measurements for trees used to measure average height of codominanant/dominant hemlock at edge spread research sites, when not enough trees were present on a transect to meet the minimum requirement (three per transect).
-
-transect_data.csv
-
-- Data associated with transects that measure the regenerating component. Maps transect ids to each edge spread field site. Contains transect lengths and slope measurements for each site. 
-
-vri_hdm_sites.csv
-
-- Raw attribute information of vri polygons overlapping each edge spread field site. Data are projected to 1 Jan 2021. Each component at each site is represented by at least one (and sometimes two) vri polygons.
-
-Forest Analysis and Inventory Branch. (2024). VRI - 2023—Forest Vegetation Composite Rank 1 Layer (R1) [Dataset]. British Columbia Data Catalogue. https://catalogue.data.gov.bc.ca/dataset/2ebb35d8-c82f-4a17-9c96-612ac3532d55
-
 #### /data/cleaned
 
 - Cleaned data files that are analysis ready.
@@ -116,28 +86,6 @@ seed_disp_smith1966.csv
 #### data/mof_footprints
 
 - Placeholder folder that holds the shapefiles capturing each research site for the BC Government Experimental Project layer.
-
-### /scripts
-
-#### /scripts/cleaning and processing
-
--   Scripts for cleaning and processing raw data files (/data/raw).
-
-tree_data_cleaning.Rmd
-
-- Combines individual tree measurements from regenerating and mature components (/data/raw/regen_comp_data.csv and mature_comp_data.csv) and cleans them based on rules for each data field.
-
-transect_data_cleaning.R
-
-- Cleans up inconsistencies in transect data (data/raw/transect_data.csv) that arose from us working out the kinks in a field protocol.
-
-extra_height_cleaning.R
-
-- Cleans data for extra dominant/codominant hemlock trees measured to get estimates of average codominant/dominant hemlock height at each site (data/raw/regen_comp_extra_heights.csv).
-
-vri_data_cleaning.Rmd
-
-- Pulls out the relevant attributes from raw vri data (data/raw/vri_hdm_sites.csv), does some formatting, and where possible, corrects for differences between year a site was measured and the year it is projected in vri.
 
 ### /scripts
 
