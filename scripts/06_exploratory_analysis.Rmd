@@ -1748,7 +1748,11 @@ When comparing to other papers, it became important to have infection metrics
 for live trees and broken down by crown class. Most other papers report 
 infection metrics for the something analagous to the live codominant layer so 
 we need this for comparison. Infection metrics for these trees are created in
-this subsection.
+this subsection. 
+
+Past literature identifies= DMR >= 3 as the cutoff where growth impacts occur. 
+This threshold is used here to estimate the % of trees experiencing growth 
+impacts now.
 
 Filter to live Hw
 ```{r}
@@ -1855,14 +1859,13 @@ ri_l_hw %>% filter(sec == "0_50" & crown_class_2 == "C") %>% summary()
 ```
 
 Generate some summary stats with a bit more detail about the trees where growth
-impacts are occurring in dominant/codominant trees. Past literature identifies
-DMR >= 3 as the cutoff where growth impacts occur. 
+impacts are occurring in dominant/codominant trees. 
 ```{r}
-#How many are there? 
+#How many C/D hemlock with DMR>= 3 are there? 
 #All within 15m
 regen_hw_dmr3 <- regen %>% 
   filter(spp == "Hw" & status %in% live_stat & dmr >= 3 & crown_class_2 == "C")
-dim(regen_hw_dmr3) #41
+nrow(regen_hw_dmr3) #24
 
 #Where are these trees relative to the edge? 
 #All within 15m 
@@ -1870,11 +1873,40 @@ summary(regen_hw_dmr3$dist_y_h)
 
 #Which sites have them? 
 unique(regen_hw_dmr3$site_id)
-
-#What is there typical incidence?
-x %>% filter(crown_class_2 == "C") %>% 
-  select(p_l_hw_dmr3) %>% summary()
 ```
+
+Now define a group of trees expected to experience growth impacts within a 
+rotation as: dominant/codominant hemlock that have (a) DMR ≥3 (trees are 
+experiencing growth impacts now) or (b) DMR 1-2 and above-median seed load 
+(trees are expected to experience growth impacts in the future).
+```{r}
+#Create dataset of live regenerating dominant/codominant hemlock < 15 m from 
+#the edge
+regen_15_hw_l_cd <- regen_15 %>% 
+  filter(spp == "Hw" & status %in% live_stat & crown_class_2 == "C")
+
+#Find median seed load
+med_sl <- median(regen_15_hw_l_cd$sl_i_tot_rm)
+
+#Summarize number of trees with: DMR >= 3 and (DMR = 1-2 and sl > median)
+growth_fx <- regen_15_hw_l_cd %>% 
+  group_by(site_id) %>% 
+  summarise(n = n(),
+            n_dmr_3 = sum(dmr >=3),
+            n_dmr_1_2_sl = sum(dmr %in% c(1, 2) & sl_i_tot_rm >= med_sl)) %>% 
+  mutate(n_growth_fx = n_dmr_3 + n_dmr_1_2_sl,
+         p_growth_fx = n_growth_fx/n,
+         p_dmr_3 = n_dmr_3/n,
+         p_dmr1_2_sl = n_dmr_1_2_sl/n)
+
+#And then summarize this across sites
+growth_fx %>% 
+  select(starts_with("p_")) %>% 
+  summary()
+
+trees %>% filter(dmr_f == "IBLC") %>% select(dmr) %>% summary()
+```
+
 
 ###Plot for thesis
 Here we will combine the summary metrics for the mature component and the ones
