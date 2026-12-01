@@ -1746,13 +1746,10 @@ p
 ##4.2 Infection in live regen Hw
 When comparing to other papers, it became important to have infection metrics
 for live trees and broken down by crown class. Most other papers report 
-infection metrics for the something analagous to the live codominant layer so 
-we need this for comparison. Infection metrics for these trees are created in
-this subsection. 
-
-Past literature identifies= DMR >= 3 as the cutoff where growth impacts occur. 
-This threshold is used here to estimate the % of trees experiencing growth 
-impacts now.
+infection metrics for the something analagous to the live codominant layer (i.e.
+the crop trees) so we need this for comparison. Past literature identifies 
+DMR >= 3 as the cutoff where growth impacts occur. This threshold is used in a 
+few places here. 
 
 Filter to live Hw
 ```{r}
@@ -1763,7 +1760,7 @@ regen_50_l <- regen_50 %>%
   filter(spp == "Hw" & status %in% live_stat)
 ```
 
-Summarize infection at the site level
+Summarize infection at the site level with general metrics
 ```{r}
 #Calcualte summary metrics at the site level broken down by crown class
 #For 0 - 15m
@@ -1857,56 +1854,6 @@ ri_l_hw <- rbind(x, x1, x2, x3)
 ri_l_hw %>% filter(sec == "0_15" & crown_class_2 == "C") %>% summary()
 ri_l_hw %>% filter(sec == "0_50" & crown_class_2 == "C") %>% summary()
 ```
-
-Generate some summary stats with a bit more detail about the trees where growth
-impacts are occurring in dominant/codominant trees. 
-```{r}
-#How many C/D hemlock with DMR>= 3 are there? 
-#All within 15m
-regen_hw_dmr3 <- regen %>% 
-  filter(spp == "Hw" & status %in% live_stat & dmr >= 3 & crown_class_2 == "C")
-nrow(regen_hw_dmr3) #24
-
-#Where are these trees relative to the edge? 
-#All within 15m 
-summary(regen_hw_dmr3$dist_y_h)
-
-#Which sites have them? 
-unique(regen_hw_dmr3$site_id)
-```
-
-Now define a group of trees expected to experience growth impacts within a 
-rotation as: dominant/codominant hemlock that have (a) DMR ≥3 (trees are 
-experiencing growth impacts now) or (b) DMR 1-2 and above-median seed load 
-(trees are expected to experience growth impacts in the future).
-```{r}
-#Create dataset of live regenerating dominant/codominant hemlock < 15 m from 
-#the edge
-regen_15_hw_l_cd <- regen_15 %>% 
-  filter(spp == "Hw" & status %in% live_stat & crown_class_2 == "C")
-
-#Find median seed load
-med_sl <- median(regen_15_hw_l_cd$sl_i_tot_rm)
-
-#Summarize number of trees with: DMR >= 3 and (DMR = 1-2 and sl > median)
-growth_fx <- regen_15_hw_l_cd %>% 
-  group_by(site_id) %>% 
-  summarise(n = n(),
-            n_dmr_3 = sum(dmr >=3),
-            n_dmr_1_2_sl = sum(dmr %in% c(1, 2) & sl_i_tot_rm >= med_sl)) %>% 
-  mutate(n_growth_fx = n_dmr_3 + n_dmr_1_2_sl,
-         p_growth_fx = n_growth_fx/n,
-         p_dmr_3 = n_dmr_3/n,
-         p_dmr1_2_sl = n_dmr_1_2_sl/n)
-
-#And then summarize this across sites
-growth_fx %>% 
-  select(starts_with("p_")) %>% 
-  summary()
-
-trees %>% filter(dmr_f == "IBLC") %>% select(dmr) %>% summary()
-```
-
 
 ###Plot for thesis
 Here we will combine the summary metrics for the mature component and the ones
@@ -2191,6 +2138,80 @@ ri_l_hw_sum <- ri_l_hw_sum %>%
 
 #Export
 # write_csv(ri_l_hw_sum, here("./tables/reg_inf_hw_live.csv"))
+```
+
+###Growth impacts
+This section tries to get estimates of where growth impacts are occurring and 
+will occur in the future. Our prediction is that from now to rotation the trees 
+that reach DMR >= 3 (where height/diameter growth are impacted) are going to be 
+those that experience high levels of infection pressure (i.e. seed load) from 
+the mature component. 
+
+Two estimate how big this group of "growth-impacted" trees is, define two 
+groups:
+(a) DMR ≥3 (trees that are experiencing growth impacts now) 
+(b) DMR 1-2 and above-median seed load (trees are expected to experience growth 
+impacts in the future).
+Then summarize the size of these groups (seperate and combined) across the 
+dataset. 
+```{r}
+#Define the working dataset
+x <- regen_15_l
+
+#Find median seed load by crown class across all sites
+x1 <- x %>% 
+  group_by(crown_class_2) %>% 
+  summarise(sl_median = median(sl_i_tot_rm, na.rm = T))
+
+#Repeat but ignore crown class
+sl_median_all_cc <- median(x$sl_i_tot_rm)
+
+#Join the seed load-crown class values to working datasheet
+x <- left_join(x, x1, by = "crown_class_2")
+
+#Summarize number of trees with: DMR >= 3 and (DMR = 1-2 and sl > median)
+#grouped by site and crown class
+x2 <- x %>% 
+  group_by(site_id, crown_class_2) %>% 
+  summarise(n = n(),
+            n_dmr_3 = sum(dmr >= 3),
+            n_dmr_1_2_sl = sum(dmr %in% c(1, 2) & sl_i_tot_rm >= sl_median)) %>% 
+  mutate(n_growth_fx = n_dmr_3 + n_dmr_1_2_sl,
+         p_growth_fx = n_growth_fx/n*100,
+         p_dmr_3 = n_dmr_3/n*100,
+         p_dmr1_2_sl = n_dmr_1_2_sl/n*100)
+
+#Repeat but ignoring crown class
+x3 <- x %>% 
+  group_by(site_id) %>% 
+  summarise(n = n(),
+            n_dmr_3 = sum(dmr >= 3),
+            n_dmr_1_2_sl = sum(dmr %in% c(1, 2) & 
+                                 sl_i_tot_rm >= sl_median_all_cc)) %>% 
+  mutate(n_growth_fx = n_dmr_3 + n_dmr_1_2_sl,
+         p_growth_fx = n_growth_fx/n*100,
+         p_dmr_3 = n_dmr_3/n*100,
+         p_dmr1_2_sl = n_dmr_1_2_sl/n*100) %>% 
+  mutate(crown_class_2 = "all")
+
+#Combine the two datasets
+x4 <- rbind(x2, x3)
+
+#And then summarize this across sites
+growth_fx <- x4 %>% 
+  group_by(crown_class_2) %>% 
+  summarise(across(starts_with("p_"), list(
+    mean = ~mean(., na.rm = T),
+    median = ~median(., na.rm = T),
+    min = ~min(., na.rm = T),
+    max = ~max(., na.rm = T)
+  ), .names = "{.col}_{.fn}")) %>% 
+  mutate(crown_class_2 = if_else(crown_class_2 == "all", "All",
+                                 crown_class_2)) %>% 
+  arrange(crown_class_2)
+
+#Export this table
+# write_csv(growth_fx, here("./tables/reg_growth_fx.csv"))
 ```
 
 ###Distance of spread
