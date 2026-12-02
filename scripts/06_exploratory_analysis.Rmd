@@ -1194,6 +1194,8 @@ x <- mat.l_hw %>%
   group_by(site_id, crown_class_2) %>% 
   summarise(nstem_ha_l_hw = sum(phf_site),
             nstem_ha_l_hw_inf = sum(phf_site[hdm_pa=="Y"]),
+            ba_ha_l_hw = sum(ba_m2_ph),
+            ba_ha_l_hw_inf = sum(ba_m2_ph[hdm_pa=="Y"]),
             hw_s_dmr = mean(dmr),
             hw_s_dmi = if_else(length(dmr[dmr>=1]) > 0,
                             mean(dmr[dmr>=1]),
@@ -1213,6 +1215,8 @@ x1 <- mat.l_hw %>%
   group_by(site_id) %>% 
   summarise(nstem_ha_l_hw = sum(phf_site),
             nstem_ha_l_hw_inf = sum(phf_site[hdm_pa=="Y"]),
+            ba_ha_l_hw = sum(ba_m2_ph),
+            ba_ha_l_hw_inf = sum(ba_m2_ph[hdm_pa=="Y"]),
             hw_s_dmr = mean(dmr),
             hw_s_dmi = if_else(length(dmr[dmr>=1]) > 0,
                             mean(dmr[dmr>=1]),
@@ -1234,10 +1238,15 @@ mat_i_l_hw <- rbind(x, x1)
 
 ##Infection metric plots
 Plot these metrics. Here we will focus just on the codominant/dominant tree
-layer. 
+layer. Omit basal area infected - it is visualized in DBH distributions created
+above. 
 ```{r}
-#Lengthen the dataset
-x <- mat_i_l_hw %>%
+#Remove basal area metrics
+x <- mat_i_l_hw %>% 
+  select(-starts_with("ba"))
+
+#Lengthen the dataframe
+x <- x %>%
   filter(crown_class_2 == "C") %>% 
   pivot_longer(cols = where(is.numeric),
                names_to = "metric",
@@ -1333,6 +1342,7 @@ Compile a summary table for thesis with infection metrics in live Hw by crown
 class. 
   - Variables: 
     - Percent live Hw trees infected 
+    - Basal area of live infected Hw trees
     - Percent live Hw with DMR >= 3
     - Percent of live Hw trees with brooms
     - Percent of live Hw trees with stem infection
@@ -1360,6 +1370,7 @@ mat_i_l_hw_sum <- mat_i_l_hw_sum %>%
                                  crown_class_2)) %>% 
   arrange(crown_class_2) %>% 
   select(crown_class_2, starts_with("p_l_hw_inf"),
+         starts_with("ba_ha_l_hw"),
          starts_with("p_l_hw_dmr3"),
          starts_with("p_l_hw_wb"), starts_with("p_l_hw_si"),
          starts_with("hw_s_dmr"), starts_with("hw_s_dmi"))
